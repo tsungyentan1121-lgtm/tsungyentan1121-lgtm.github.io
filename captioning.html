@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>自動字幕腳本 | 譚琮諺</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;500;700;900&family=Source+Serif+4:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-name">譚琮諺</span>
+        <span class="brand-sub">tsungyentan</span>
+      </a>
+      <a class="back-link" href="index.html#work">← 回作品集</a>
+    </div>
+  </header>
+
+  <main class="container tool-page">
+    <div class="eyebrow"><span class="dot"></span>TOOL · AUTO-CAPTIONING</div>
+    <h1>自動字幕腳本</h1>
+    <p class="tool-intro">選擇 Premiere 序列匯出的 XML 和文稿（.docx），工具會把文稿的每一句，依序對到音軌上的每個片段，產生對應時間軸的 SRT 字幕檔。檔案只在你的瀏覽器裡處理，不會上傳到任何地方。</p>
+
+    <div class="tool-single">
+
+      <section class="tool-box">
+        <h2>1. 選擇 Premiere 序列 XML</h2>
+        <div class="tool-row">
+          <label class="btn btn-dark file-btn">選擇 XML 檔
+            <input type="file" id="xmlInput" accept=".xml,text/xml,application/xml" hidden>
+          </label>
+        </div>
+        <p class="hint" id="xmlInfo">尚未選擇</p>
+        <label class="field"><span>音軌</span>
+          <select id="trackSel" disabled></select>
+        </label>
+      </section>
+
+      <section class="tool-box">
+        <h2>2. 選擇文稿 (.docx)</h2>
+        <div class="tool-row">
+          <label class="btn btn-dark file-btn">選擇文稿
+            <input type="file" id="docInput" accept=".docx" hidden>
+          </label>
+        </div>
+        <p class="hint" id="docInfo">尚未選擇</p>
+      </section>
+
+      <section class="tool-box">
+        <h2>3. 選項</h2>
+        <div class="tool-opts">
+          <label class="check"><input type="checkbox" id="ign"> 忽略整行被括號包住的文字（例如（旁白））</label>
+          <label class="field"><span>忽略短於</span><input type="number" id="minF" value="0" min="0"><span>影格的片段</span></label>
+        </div>
+      </section>
+
+      <section class="tool-box">
+        <h2>4. 預覽與下載</h2>
+        <p class="summary" id="summary">請先選擇 XML 與文稿</p>
+        <p class="hint warn" id="warn"></p>
+        <div class="table-wrap">
+          <table class="clip-table">
+            <thead>
+              <tr><th>#</th><th>開始</th><th>結束</th><th>字幕文字</th></tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <p></p>
+        <button class="btn btn-dark" id="dlBtn" type="button" disabled>下載 SRT</button>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+  (function () {
+    function $(id) { return document.getElementById(id); }
+
+    var W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
+    var xmlInfo = null;      // { fps:{num,den}, tracks:[{count, clips:[[s,e],...]}] }
+    var docLines = null;
+    var docBase = "subtitles";
+    var cues = [];
+
+    // ---------- 讀 docx：每個段落（含換行）變成一句 ----------
+    async function readDocxLines(file) {
+      var zip = await JSZip.loadAsync(await file.arrayBuffer());
+      var entry = zip.file("word/document.xml");
+      if (!entry) throw new Error("這不是有效的 .docx 檔案");
+      var xml = await entry.async("string");
+      var doc = new DOMParser().parseFromString(xml, "application/xml");
+      if (doc.getElementsByTagName("parsererror").length) throw new Error("文稿內容無法解析");
+
+      var lines = [];
+      var paras = doc.getElementsByTagNameNS(W, "p");
+      for (var i = 0; i < paras.length; i++) {
+        var cur = [];
+        var nodes = paras[i].getElementsByTagName("*");
+        for (var j = 0; j < nodes.length; j++) {
+          var ln = nodes[j].localName;
+          if (ln === "t" && nodes[j].textContent) cur.push(nodes[j].textContent);
+          else if (ln === "br") cur.push("\n");
+        }
+        var text = cur.join("").replace(/[\u2028\u2029\r\n]+/g, "\n");
+        text.split("\n").forEach(function (t) {
+          t = t.trim().replace(/\s+/g, " ");
+          if (t) lines.push(t);
+        });
+      }
+      return lines;
+    }
+
+    // ---------- 讀 Premiere XML ----------
+    function childText(el, name) {
+      for (var i = 0; i < el.children.length; i++) {
+        if (el.children[i].tagName === name) return el.children[i].textContent;
+      }
+      return null;
+    }
+
+    function readFps(doc) {
+      var tb = doc.querySelector("sequence > rate > timebase");
+      var nt = doc.querySelector("sequence > rate > ntsc");
+      if (!tb || !tb.textContent.trim()) return { num: 30, den: 1 };
+      var t = Math.trunc(parseFloat(tb.textContent));
+      if (nt && nt.textContent.trim().toUpperCase() === "TRUE") return { num: t * 1000, den: 1001 };
+      return { num: t, den: 1 };
+    }
+
+    function parseXml(text) {
+      var doc = new DOMParser().parseFromString(text, "application/xml");
+      if (doc.getElementsByTagName("parsererror").length) throw new Error("XML 格式無法解析");
+      var fps = readFps(doc);
+      var trackEls = doc.querySelectorAll("media > audio > track");
+      if (!trackEls.length) throw new Error("找不到 audio track");
+      var tracks = Array.prototype.map.call(trackEls, function (t) {
+        var all = t.querySelectorAll("clipitem");
+        var raw = [];
+        Array.prototype.forEach.call(all, function (ci) {
+          var s = childText(ci, "start"), e = childText(ci, "end");
+          if (s === null || e === null) return;
+          s = parseInt(s, 10); e = parseInt(e, 10);
+          if (isNaN(s) || isNaN(e) || e <= s) return;
+          raw.push([s, e]);
+        });
+        return { count: all.length, clips: raw };
+      });
+      return { fps: fps, tracks: tracks };
+    }
+
+    // ---------- 時間換算 ----------
+    // floor(frames / fps * 1000)，用整數運算避免浮點誤差
+    function framesToMs(frames, fps) {
+      var a = frames * 1000 * fps.den, b = fps.num;
+      var q = Math.floor(a / b);
+      while ((q + 1) * b <= a) q++;
+      while (q * b > a) q--;
+      return q;
+    }
+
+    function pad(n, w) { var s = String(n); while (s.length < w) s = "0" + s; return s; }
+
+    function toTs(ms) {
+      var h = Math.floor(ms / 3600000); ms %= 3600000;
+      var m = Math.floor(ms / 60000);   ms %= 60000;
+      var s = Math.floor(ms / 1000);    ms %= 1000;
+      return pad(h, 2) + ":" + pad(m, 2) + ":" + pad(s, 2) + "," + pad(ms, 3);
+    }
+
+    // ---------- 重新計算預覽 ----------
+    function update() {
+      var tb = $("rows");
+      tb.textContent = "";
+      cues = [];
+      $("dlBtn").disabled = true;
+      $("warn").textContent = "";
+
+      if (!xmlInfo || !docLines) {
+        $("summary").textContent = "請先選擇 XML 與文稿";
+        return;
+      }
+
+      var ign = $("ign").checked;
+      var minF = Math.max(0, parseInt($("minF").value, 10) || 0);
+      var lines = ign
+        ? docLines.filter(function (t) { return !/^[（(].+[）)]$/.test(t); })
+        : docLines;
+
+      var track = xmlInfo.tracks[parseInt($("trackSel").value, 10)];
+      var clips = track.clips
+        .filter(function (c) { return (c[1] - c[0]) >= minF; })
+        .sort(function (a, b) { return a[0] - b[0]; });
+
+      var n = Math.min(lines.length, clips.length);
+      if (n === 0) {
+        $("summary").textContent = "沒有可以產生的字幕（文稿 " + lines.length + " 行，音訊片段 " + clips.length + " 段）";
+        return;
+      }
+      if (lines.length !== clips.length) {
+        $("warn").textContent = "文稿行數（" + lines.length + "）與音訊片段數（" + clips.length +
+          "）不一致，只會產生前 " + n + " 句。請確認文稿與音軌對得上，或換一條音軌試試。";
+      }
+
+      var fps = xmlInfo.fps;
+      for (var i = 0; i < n; i++) {
+        var st = framesToMs(clips[i][0], fps);
+        var en = framesToMs(clips[i][1], fps);
+        if (en <= st) en = st + 1;                       // 至少 1ms
+        if (i < n - 1) {
+          var nextSt = framesToMs(clips[i + 1][0], fps);
+          if (en > nextSt) en = Math.max(st + 1, nextSt); // 不超過下一句開始
+        }
+        cues.push({ st: st, en: en, text: lines[i].replace(/[\r\n]+/g, " ").trim() });
+      }
+
+      var overlaps = 0;
+      for (var k = 1; k < cues.length; k++) {
+        if (cues[k].st < cues[k - 1].en) overlaps++;
+      }
+
+      cues.forEach(function (c, idx) {
+        var tr = document.createElement("tr");
+        [idx + 1, toTs(c.st), toTs(c.en), c.text].forEach(function (v, col) {
+          var td = document.createElement("td");
+          td.textContent = v;
+          if (col === 3) td.className = "txt";
+          tr.appendChild(td);
+        });
+        tb.appendChild(tr);
+      });
+
+      var fpsText = parseFloat((fps.num / fps.den).toFixed(3));
+      $("summary").textContent = "FPS " + fpsText + " ・ 文稿 " + lines.length + " 行 ・ 音訊片段 " +
+        clips.length + " 段 ・ 產生 " + cues.length + " 句字幕 ・ 重疊 " + overlaps;
+      $("dlBtn").disabled = false;
+    }
+
+    // ---------- 選檔 ----------
+    async function onXml(e) {
+      var f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      $("xmlInfo").textContent = "讀取中 ⋯";
+      try {
+        xmlInfo = parseXml(await f.text());
+        var sel = $("trackSel");
+        sel.textContent = "";
+        xmlInfo.tracks.forEach(function (t, i) {
+          var o = document.createElement("option");
+          o.value = i;
+          o.textContent = "音軌 " + (i + 1) + "（" + t.count + " 段）";
+          sel.appendChild(o);
+        });
+        sel.disabled = false;
+        $("xmlInfo").textContent = f.name + "，共 " + xmlInfo.tracks.length + " 條音軌";
+      } catch (err) {
+        xmlInfo = null;
+        $("trackSel").textContent = "";
+        $("trackSel").disabled = true;
+        $("xmlInfo").textContent = "讀取失敗";
+        alert("無法解析這個 XML：\n" + err.message);
+      }
+      update();
+    }
+
+    async function onDoc(e) {
+      var f = e.target.files[0];
+      e.target.value = "";
+      if (!f) return;
+      $("docInfo").textContent = "讀取中 ⋯";
+      try {
+        docLines = await readDocxLines(f);
+        docBase = f.name.replace(/\.docx$/i, "") || "subtitles";
+        $("docInfo").textContent = f.name + "，共 " + docLines.length + " 行";
+      } catch (err) {
+        docLines = null;
+        $("docInfo").textContent = "讀取失敗";
+        alert("無法讀取這個文稿：\n" + err.message);
+      }
+      update();
+    }
+
+    // ---------- 下載 ----------
+    function download() {
+      if (!cues.length) return;
+      var out = cues.map(function (c, i) {
+        return (i + 1) + "\n" + toTs(c.st) + " --> " + toTs(c.en) + "\n" + c.text + "\n\n";
+      }).join("");
+      var blob = new Blob([out], { type: "text/plain;charset=utf-8" });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = docBase + ".srt";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+    }
+
+    $("xmlInput").addEventListener("change", onXml);
+    $("docInput").addEventListener("change", onDoc);
+    $("trackSel").addEventListener("change", update);
+    $("ign").addEventListener("change", update);
+    $("minF").addEventListener("input", update);
+    $("dlBtn").addEventListener("click", download);
+  })();
+  </script>
+
+</body>
+</html>

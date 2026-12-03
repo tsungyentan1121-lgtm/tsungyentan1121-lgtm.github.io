@@ -2,29 +2,341 @@
 <html lang="zh-TW">
 <head>
   <meta charset="UTF-8">
-  <title>我的作品集</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>譚琮諺 | 作品集</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;500;700;900&family=Source+Serif+4:wght@400;500&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <h1>你好，我是 TSUN</h1>
-  <p>勤益科技大學電機工程系學生，專題主題是語音情緒辨識。</p>
 
-  <h2>關於我</h2>
-  <p>我對音訊處理與機器學習有興趣，想把學到的東西做成實際可用的工具。</p>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <span class="brand-name">譚琮諺</span>
+        <span class="brand-sub">tsungyentan</span>
+      </div>
+
+      <nav class="nav">
+        <a href="#work"><small>WORK</small>作品</a>
+        <a href="#stack"><small>STACK</small>能力</a>
+        <a href="#about"><small>ABOUT</small>關於</a>
+        <a href="#contact"><small>CONTACT</small>聯絡</a>
+      </nav>
+
+      <a class="btn-mail" href="mailto:tsungyentan1121@gmail.com">寄信給我</a>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- ===== 首頁 ===== -->
+    <section class="hero">
+      <div class="container">
+        <div class="eyebrow"><span class="dot"></span>ELECTRICAL ENGINEERING (EE)</div>
+
+        <div class="hero-grid">
+          <h1>把複雜的問題<br>做成<em>能跑的</em><br>系統</h1>
+
+          <aside class="hero-side">
+            <p>我是譚琮諺，國立勤益科技大學電機工程系的大四學生，預計 2027 年畢業。求學期間打下電機工程、程式設計與問題解決的基礎，目前正在尋找半導體製造領域的工程職位，希望能運用我在控制、程式設計與資料分析方面的能力。我修習過自動控制與智慧型機器人，並在自動控制實驗室學習。我使用 Python 與 C++ 撰寫程式，也有 C++ 除錯的經驗：遇到錯誤時，我會檢視程式碼、分析原因，並逐步測試可能的修正方式。</p>
+
+            <div class="now">
+              <div class="now-label">現在</div>
+              <ul>
+                <li>持續精進自身能力</li>
+                <li>尋找相關工作機會</li>
+                <li>開發輔助生活用小工具</li>
+              </ul>
+            </div>
+
+            <div class="actions">
+              <a class="btn btn-dark" href="#work">查看作品 <span>↓</span></a>
+              <a class="btn btn-light" href="mailto:tsungyentan1121@gmail.com">寄信給我 <span>↗</span></a>
+            </div>
+          </aside>
+        </div>
+
+        <div class="facts">
+          <div class="fact"><small>領域</small><span>資電類</span></div>
+          <div class="fact"><small>學校</small><span>國立勤益科技大學 ・ 電機工程系</span></div>
+          <div class="fact"><small>現在時間</small><span id="clock">--:--</span></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 01 作品 ===== -->
+    <section id="work" class="sec">
+      <div class="container">
+        <div class="sec-inner">
+          <div class="sec-head">
+            <div class="sec-label"><span class="no">01</span>作品</div>
+            <div>
+              <h2>作品集</h2>
+              <p class="sec-sub">自我開發小工具，<br>解決生活或者是曾經遇到的問題</p>
+            </div>
+          </div>
+
+          <div class="proj-list">
+
+            <article class="proj">
+              <div class="proj-no">01</div>
+              <div class="proj-main">
+                <h3>Image Crop Tool <span>圖片裁切工具</span></h3>
+                <p>透過介面化設計裁切大量圖片，可自定義裁切大小，可分成四個方位做裁切，且自訂裁切後圖片名稱</p>
+                <ul class="tags"><li>Image</li><li>tool</li><li>open</li></ul>
+                <a class="more" href="image-crop.html">使用 <span class="plus">+</span></a>
+                <button class="more" type="button">詳細說明 <span class="plus">+</span></button>
+                <<div class="case" hidden>
+  <h4>這個工具做什麼</h4>
+  <p>批次處理一整個資料夾的 PNG 圖片：自訂上、下、左、右各裁掉多少像素，並可以依規則重新命名，省去一張一張手動修圖的時間。</p>
+
+  <h4>主要功能</h4>
+  <ul>
+    <li>上、下、左、右四邊可以分別設定要裁掉的像素數，填 0 代表該邊不裁。</li>
+    <li>重新命名：前綴加三位數流水號，例如 <code>image_001.png</code>；前綴留空則保留原檔名，只做裁切。</li>
+    <li>檔名用「自然排序」，1、2、10 會照數字大小排，不會變成 1、10、2。</li>
+    <li>可即時預覽裁切後的樣子，改數字時畫面會跟著變，並用 ← → 鍵切換圖片。</li>
+    <li>如果裁切量太大、裁完會變成空圖，就自動略過那張的裁切並顯示警告，不會讓整批處理中斷。</li>
+  </ul>
+
+  <h4>桌面版與網頁版的差別</h4>
+  <p>桌面版（Python）可以直接覆蓋原檔，或另存到指定資料夾；網頁版受瀏覽器安全限制，不能直接寫回你的資料夾，所以處理完會打包成 ZIP 下載。</p>
+
+  <h4>技術</h4>
+  <p>桌面版：Python、Tkinter、Pillow（處理時用背景執行緒，視窗不會卡住）。網頁版：JavaScript、Canvas、JSZip。</p>
+</div>
+              </div>
+              <dl class="proj-meta">
+                <div><dt>年份</dt><dd>2025</dd></div>
+                <div><dt>領域</dt><dd>電機工程</dd></div>
+                <div><dt>角色</dt><dd>獨立開發</dd></div>
+              </dl>
+            </article>
+
+            <article class="proj">
+              <div class="proj-no">02</div>
+              <div class="proj-main">
+                <h3>Audio Cutter <span>自動分割 Audacity 4.0 的 clips</span></h3>
+                <p>自動分割 Audacity 4.0 的 clips，把長音檔整理成一段一段可直接使用的素材。</p>
+                <ul class="tags"><li>Audacity 4.0</li><li>Audio Cutter</li><li>clips</li><li>op</li></ul>
+                <a class="more" href="audio-cutter.html">使用 <span class="plus">+</span></a>
+                <button class="more" type="button">詳細說明 <span class="plus">+</span></button>
+                <div class="case" hidden>
+  <h4>這個工具做什麼</h4>
+  <p>讀取 Audacity 的專案檔（.aup3 / .aup4），把專案裡每一個 clip 各自匯出成獨立的 WAV 檔，讓一段長音檔變成一份份可以直接使用的素材。</p>
+
+  <h4>主要功能</h4>
+  <ul>
+    <li>選好專案檔後，先預估會切出幾個檔案、總長多少，並列出每個 clip 的名稱、開始、結束與長度。</li>
+    <li>可選擇混成單聲道，或輸出 32-bit float WAV（預設 16-bit）。</li>
+    <li>匯出的檔名會依順序編號，例如 <code>001_名稱.wav</code>。</li>
+    <li>同時產生 <code>labels.txt</code>（可匯回 Audacity 當標籤軌）和 <code>clips.csv</code>（每個 clip 的時間與檔名對照表）。</li>
+  </ul>
+
+  <h4>怎麼做的</h4>
+  <p>Audacity 的專案檔其實是一個 SQLite 資料庫，裡面的專案結構以二進位格式儲存。程式先解碼這份結構，找出每個音軌、clip 以及它引用的音訊區塊，再依序把區塊接起來，並套用 clip 前後被裁掉的長度。立體聲音軌會把左右聲道配對處理。</p>
+
+  <h4>使用方式</h4>
+  <p>按「使用」開啟工具頁面，選擇專案檔，確認預估結果後按下匯出，就會下載一個 ZIP。檔案全程在你的瀏覽器裡處理，不會上傳。</p>
+
+  <h4>技術</h4>
+  <p>桌面版：Python、Tkinter、NumPy、SQLite。網頁版：JavaScript、sql.js、JSZip。</p>
+</div>
+
+
+              </div>
+              <dl class="proj-meta">
+                <div><dt>年份</dt><dd>2024</dd></div>
+                <div><dt>領域</dt><dd>電機工程</dd></div>
+                <div><dt>角色</dt><dd>獨立開發</dd></div>
+              </dl>
+            </article>
+
+            <article class="proj">
+              <div class="proj-no">03</div>
+              <div class="proj-main">
+                <h3>Auto-Captioning Script <span>自動字幕腳本</span></h3>
+                <p>一個指令自動生成對應時間軸的字幕檔腳本。</p>
+                <ul class="tags"><li>Python</li><li>SRT</li><li>自動化</li></ul>
+                <a class="more" href="captioning.html">使用 <span class="plus">+</span></a>
+                <button class="more" type="button">詳細說明 <span class="plus">+</span></button>
+                <div class="case" hidden>
+  <h4>這個工具做什麼</h4>
+  <p>把已經寫好的文稿（Word）和 Premiere 剪好的音訊片段，依序對起來，自動產生有時間軸的 SRT 字幕檔。不需要一句一句手動打時間，也不需要語音辨識。</p>
+
+  <h4>輸入與輸出</h4>
+  <ul>
+    <li>輸入：Premiere 序列匯出的 XML，以及文稿 .docx。</li>
+    <li>輸出：UTF-8 編碼的 .srt 字幕檔，可直接匯入 Premiere。</li>
+  </ul>
+
+  <h4>怎麼做的</h4>
+  <ul>
+    <li>讀取 XML 裡的幀率（包含 29.97、59.94 這類 NTSC 小數幀率），以及指定音軌上每個片段的起訖影格。</li>
+    <li>讀取 docx 裡每個段落與換行，每一行當成一句字幕，第 N 句對應第 N 個片段。</li>
+    <li>影格換算成毫秒時一律無條件捨去，並確保每句字幕的結束時間不會超過下一句的開始，避免字幕重疊被 Premiere 合併。</li>
+    <li>可選擇忽略整行被括號包住的文字，或忽略太短的片段。</li>
+  </ul>
+
+  <h4>注意事項</h4>
+  <p>文稿的行數要和音訊片段數一致；不一致時，以較短的為準並顯示警告。</p>
+
+  <h4>技術</h4>
+  <p>桌面版：Python（標準函式庫：xml.etree、zipfile、fractions）。網頁版：JavaScript、JSZip。</p>
+</div>
+              </div>
+              <dl class="proj-meta">
+                <div><dt>年份</dt><dd>2024</dd></div>
+                <div><dt>領域</dt><dd>個人專案</dd></div>
+                <div><dt>角色</dt><dd>獨立開發</dd></div>
+              </dl>
+            </article>
+
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 02 能力 ===== -->
+    <section id="stack" class="sec sec-alt">
+      <div class="container">
+        <div class="sec-inner">
+          <div class="sec-head">
+            <div class="sec-label"><span class="no">02</span>能力</div>
+            <div><h2>我會的工具</h2></div>
+          </div>
+
+          <div class="stack-grid">
+            <div>
+              <p class="lead">主要寫 Python 與 C++。</p>
+              <ol class="steps">
+                <li>
+                  <span class="no">01</span>
+                  <div><strong>先拆解，再學習</strong><p>面對不熟悉的主題，先把問題拆小，再透過研究與實作補上需要的知識。</p></div>
+                </li>
+                <li>
+                  <span class="no">02</span>
+                  <div><strong>實作與資料並重</strong><p>想法要用實驗與量測驗證，而不是只停在推論。</p></div>
+                </li>
+                <li>
+                  <span class="no">03</span>
+                  <div><strong>除錯靠分析</strong><p>遇到錯誤時檢視程式碼、找出原因，再逐步測試可能的修正。</p></div>
+                </li>
+              </ol>
+            </div>
+
+            <dl class="tools">
+              <div><dt>語言</dt><dd>Python <i>/</i> C++</dd></div>
+              <div><dt>專業領域</dt><dd>自動控制 <i>/</i> 智慧型機器人</dd></div>
+              <div><dt>資料與分析</dt><dd>資料分析 <i>/</i> 聲音情緒辨識</dd></div>
+              <div><dt>實作方式</dt><dd>程式除錯 <i>/</i> 問題拆解
+            </dl>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 03 關於 ===== -->
+    <section id="about" class="sec">
+      <div class="container">
+        <div class="sec-inner">
+          <div class="sec-head">
+            <div class="sec-label"><span class="no">03</span>關於</div>
+            <div>
+              <h2>關於我</h2>
+              <p class="sec-sub">電機工程系學生，尋找半導體製造領域的工程職位。</p>
+            </div>
+          </div>
+
+          <div class="about-grid">
+            <div class="card">
+              <div class="card-top">TSUNG-YEN TAN<br>TAICHUNG · UTC+8</div>
+              <div class="card-char">譚</div>
+              <div class="card-bottom">SINCE 2023</div>
+            </div>
+
+            <div class="about-text">
+              <p class="zh">我了解自己在半導體製程方面還有許多需要學習的地方。面對不熟悉的主題時，我會先將問題拆解，再透過研究與實作來學習。我希望能打好製造領域的基礎，並以實作與資料並重的方式解決問題，為團隊做出貢獻。</p>
+              <p class="en">I am a senior in the Department of Electrical Engineering at National Chin-Yi University of Technology (NCUT), expected to graduate in 2027. My studies gave me a foundation in electrical engineering, programming, and problem solving, and I am now looking for an engineering position in semiconductor manufacturing where I can apply my control, programming, and data analysis skills.</p>
+
+              <div class="edu-label">學歷</div>
+              <ul class="edu">
+                <li>
+                  <span class="yr">2023 — 2027</span>
+                  <div class="school">電機工程系 <em>・ 學士學位</em></div>
+                  <div class="note">專題：聲音情緒辨識</div>
+                </li>
+                <li>
+                  <span class="yr">2020 — 2023</span>
+                  <div class="school">松山工農 <em>・ 電機科</em></div>
+                </li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== 04 聯絡 ===== -->
+    <section id="contact" class="sec sec-alt">
+      <div class="container">
+        <div class="sec-inner">
+          <div class="sec-head">
+            <div class="sec-label"><span class="no">04</span>聯絡</div>
+            <div>
+              <h2>歡迎來信</h2>
+              <p class="sec-sub">有工作機會或想交流，都可以寄信給我。</p>
+              <a class="mail-big" href="mailto:tsungyentan1121@gmail.com">tsungyentan1121@gmail.com ↗</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="container">© 2026 譚琮諺 · TSUNG-YEN TAN</div>
+  </footer>
+
+  <script>
+    // 現在時間
+    function updateClock() {
+      var d = new Date();
+      document.getElementById("clock").textContent =
+        d.toLocaleTimeString("zh-TW", { hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // 閱讀案例 展開／收合
+    document.querySelectorAll("button.more").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var box = btn.parentElement.querySelector(".case");
+        box.hidden = !box.hidden;
+        btn.querySelector(".plus").textContent = box.hidden ? "+" : "−";
+      });
+    });
+
+    // 導覽列：捲到哪一區，就把那顆按鈕變紅
+    var links = document.querySelectorAll(".nav a");
+    var sections = ["work", "stack", "about", "contact"].map(function (id) {
+      return document.getElementById(id);
+    });
+    function highlight() {
+      var current = "";
+      sections.forEach(function (s) {
+        if (s.getBoundingClientRect().top <= 120) current = s.id;
+      });
+      links.forEach(function (a) {
+        a.classList.toggle("active", a.getAttribute("href") === "#" + current);
+      });
+    }
+    window.addEventListener("scroll", highlight);
+    highlight();
+  </script>
+
 </body>
-  <h2>我的作品</h2>
-
-  <div class="project">
-    <h3>語音情緒辨識專題</h3>
-    <p>用機器學習分析語音訊號，辨識說話者的情緒。</p>
-  </div>
-  <div class="project">
-    <h3>音檔情緒分析工具</h3>
-    <p>用 Python 分析音檔的情緒，並自動產生 PDF 報告。</p>
-  </div>
-
-  <div class="project">
-    <h3>批次圖片處理工具</h3>
-    <p>用 Python 和 Tkinter 做的圖形介面工具，可以批次裁切和重新命名 PNG 圖片。</p>
-  </div>
 </html>

@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>圖片批次裁切工具 | 譚琮諺</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@400;500;700;900&family=Source+Serif+4:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="index.html">
+        <span class="brand-name">譚琮諺</span>
+        <span class="brand-sub">tsungyentan</span>
+      </a>
+      <a class="back-link" href="index.html#work">← 回主頁</a>
+    </div>
+  </header>
+
+  <main class="container tool-page">
+    <div class="eyebrow"><span class="dot"></span>TOOL · IMAGE CROP</div>
+    <h1>圖片批次裁切 / 重新命名</h1>
+    <p class="tool-intro">選一個資料夾，設定上、下、左、右各要裁掉多少像素，一鍵處理後下載 ZIP。圖片只在你的瀏覽器裡處理，不會上傳到任何地方。</p>
+
+    <div class="tool-grid">
+
+      <div class="tool-form">
+
+        <section class="tool-box">
+          <h2>1. 選擇圖片</h2>
+          <div class="tool-row">
+            <label class="btn btn-dark file-btn">選擇資料夾
+              <input type="file" id="dirInput" webkitdirectory hidden>
+            </label>
+            <label class="btn btn-light file-btn">選擇多張 PNG
+              <input type="file" id="fileInput" accept=".png,image/png" multiple hidden>
+            </label>
+          </div>
+          <p class="hint" id="fileInfo">尚未選擇</p>
+        </section>
+
+        <section class="tool-box">
+          <h2>2. 裁切設定（各邊要裁掉的像素數）</h2>
+          <div class="field-grid">
+            <label class="field"><span>上</span><input type="number" id="cTop" value="25" min="0"></label>
+            <label class="field"><span>下</span><input type="number" id="cBottom" value="25" min="0"></label>
+            <label class="field"><span>左</span><input type="number" id="cLeft" value="0" min="0"></label>
+            <label class="field"><span>右</span><input type="number" id="cRight" value="0" min="0"></label>
+          </div>
+          <p class="hint">單位：px，留 0 表示該邊不裁。</p>
+        </section>
+
+        <section class="tool-box">
+          <h2>3. 重新命名（前綴留空 = 保留原檔名，只裁切）</h2>
+          <div class="field-grid">
+            <label class="field"><span>前綴</span><input type="text" id="prefix" placeholder="image"></label>
+            <label class="field"><span>起始</span><input type="number" id="startNum" value="1"></label>
+          </div>
+          <p class="hint">範例：image_001.png、image_002.png ⋯</p>
+        </section>
+
+        <section class="tool-box">
+          <h2>4. 執行</h2>
+          <button class="btn btn-dark" id="runBtn" type="button">開始執行並下載 ZIP</button>
+          <progress id="bar" value="0" max="1"></progress>
+          <pre class="tool-log" id="log"></pre>
+        </section>
+
+      </div>
+
+      <aside class="tool-preview">
+        <div class="tool-box">
+          <h2>預覽裁切後的樣子</h2>
+          <div class="preview-stage"><canvas id="preview"></canvas></div>
+          <p class="hint" id="previewLabel">尚未載入圖片</p>
+          <div class="tool-row">
+            <button class="btn btn-light" id="prevBtn" type="button" disabled>◀ 上一張</button>
+            <button class="btn btn-light" id="nextBtn" type="button" disabled>下一張 ▶</button>
+          </div>
+          <p class="hint">也可以用鍵盤 ← → 切換。</p>
+        </div>
+      </aside>
+
+    </div>
+  </main>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+  <script>
+  (function () {
+    function $(id) { return document.getElementById(id); }
+
+    var files = [];
+    var idx = 0;
+    var token = 0;
+    var running = false;
+    var MAX = 380;
+    var canvas = $("preview");
+    var ctx = canvas.getContext("2d");
+
+    // ---------- 自然排序（1, 2, 10，而不是 1, 10, 2） ----------
+    function naturalKey(name) {
+      var stem = name.replace(/\.[^.]*$/, "");
+      return stem.split(/(\d+)/).map(function (p) {
+        return /^\d+$/.test(p) ? parseInt(p, 10) : p.toLowerCase();
+      });
+    }
+    function naturalCompare(a, b) {
+      var ka = naturalKey(a.name), kb = naturalKey(b.name);
+      var n = Math.min(ka.length, kb.length);
+      for (var i = 0; i < n; i++) {
+        if (ka[i] === kb[i]) continue;
+        if (typeof ka[i] === "number" && typeof kb[i] === "number") return ka[i] - kb[i];
+        return String(ka[i]) < String(kb[i]) ? -1 : 1;
+      }
+      return ka.length - kb.length;
+    }
+
+    // ---------- 讀取設定 ----------
+    function num(id) {
+      var v = parseInt($(id).value, 10);
+      return isNaN(v) || v < 0 ? 0 : v;
+    }
+    function getCrop() {
+      return { top: num("cTop"), bottom: num("cBottom"), left: num("cLeft"), right: num("cRight") };
+    }
+    // 裁切量太大、裁完會變空圖時，改成不裁
+    function cropRect(w, h, c) {
+      var sw = w - c.left - c.right;
+      var sh = h - c.top - c.bottom;
+      if (sw <= 0 || sh <= 0) return { sx: 0, sy: 0, sw: w, sh: h, ok: false };
+      return { sx: c.left, sy: c.top, sw: sw, sh: sh, ok: true };
+    }
+
+    // ---------- 載入檔案 ----------
+    function setFiles(list) {
+      var seen = {};
+      var out = [];
+      Array.prototype.forEach.call(list, function (f) {
+        // 只取資料夾第一層的檔案，跟 Python 版一樣不進子資料夾
+        var rel = f.webkitRelativePath || "";
+        if (rel.split("/").length > 2) return;
+        if (!/\.png$/i.test(f.name)) return;
+        var key = f.name.toLowerCase();
+        if (seen[key]) return;
+        seen[key] = true;
+        out.push(f);
+      });
+      out.sort(naturalCompare);
+      files = out;
+      idx = 0;
+      $("fileInfo").textContent = out.length ? "已載入 " + out.length + " 個 PNG 檔案" : "沒有找到 PNG 檔案";
+      $("prevBtn").disabled = !out.length;
+      $("nextBtn").disabled = !out.length;
+      showPreview();
+    }
+
+    // ---------- 預覽 ----------
+    function drawMessage(text) {
+      canvas.width = MAX;
+      canvas.height = 200;
+      ctx.fillStyle = "#2b2b2b";
+      ctx.fillRect(0, 0, MAX, 200);
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(text, MAX / 2, 104);
+    }
+
+    async function showPreview() {
+      var my = ++token;
+      if (!files.length) {
+        drawMessage("請先選擇圖片");
+        $("previewLabel").textContent = "尚未載入圖片";
+        return;
+      }
+      var f = files[idx];
+      try {
+        var bmp = await createImageBitmap(f);
+        if (my !== token) { bmp.close(); return; }
+        var r = cropRect(bmp.width, bmp.height, getCrop());
+        var scale = Math.min(MAX / r.sw, MAX / r.sh, 1);
+        var dw = Math.max(1, Math.round(r.sw * scale));
+        var dh = Math.max(1, Math.round(r.sh * scale));
+        canvas.width = dw;
+        canvas.height = dh;
+        ctx.imageSmoothingQuality = "high";
+        ctx.drawImage(bmp, r.sx, r.sy, r.sw, r.sh, 0, 0, dw, dh);
+        $("previewLabel").textContent =
+          f.name + "  (" + (idx + 1) + "/" + files.length + ")  原始 " + bmp.width + "x" + bmp.height +
+          " → 裁後 " + r.sw + "x" + r.sh + (r.ok ? "" : "（裁切量太大，已略過裁切）");
+        bmp.close();
+      } catch (e) {
+        drawMessage("無法載入預覽");
+        $("previewLabel").textContent = f.name;
+      }
+    }
+
+    function step(d) {
+      if (!files.length) return;
+      idx = (idx + d + files.length) % files.length;
+      showPreview();
+    }
+
+    // ---------- 執行 ----------
+    function pad3(n) {
+      var s = String(n);
+      while (s.length < 3) s = "0" + s;
+      return s;
+    }
+
+    async function run() {
+      if (running) return;
+      if (!files.length) { alert("請先選擇圖片"); return; }
+
+      var c = getCrop();
+      if (c.top === 0 && c.bottom === 0 && c.left === 0 && c.right === 0) {
+        if (!confirm("上下左右裁切量都是 0，確定要繼續嗎？（等於不裁切）")) return;
+      }
+      var start = parseInt($("startNum").value, 10);
+      if (isNaN(start)) { alert("起始編號請輸入整數"); return; }
+      var prefix = $("prefix").value.trim();
+
+      running = true;
+      $("runBtn").disabled = true;
+      var logEl = $("log");
+      logEl.textContent = "";
+      var buf = [];
+      function flush() {
+        if (buf.length) {
+          logEl.textContent += buf.join("\n") + "\n";
+          buf = [];
+          logEl.scrollTop = logEl.scrollHeight;
+        }
+      }
+
+      var bar = $("bar");
+      bar.max = files.length;
+      bar.value = 0;
+
+      var zip = new JSZip();
+      var processed = 0;
+
+      for (var i = 0; i < files.length; i++) {
+        var f = files[i];
+        try {
+          var bmp = await createImageBitmap(f);
+          var r = cropRect(bmp.width, bmp.height, c);
+          if (!r.ok) buf.push("警告：" + f.name + " 裁切量太大，已略過裁切");
+
+          var cv = document.createElement("canvas");
+          cv.width = r.sw;
+          cv.height = r.sh;
+          cv.getContext("2d").drawImage(bmp, r.sx, r.sy, r.sw, r.sh, 0, 0, r.sw, r.sh);
+          bmp.close();
+
+          var blob = await new Promise(function (res) { cv.toBlob(res, "image/png"); });
+          var newName = prefix ? prefix + "_" + pad3(start + i) + ".png" : f.name;
+          zip.file(newName, blob);
+          processed++;
+          buf.push("已處理: " + f.name + " -> " + newName);
+        } catch (e) {
+          buf.push("錯誤: " + f.name + " (" + e + ")");
+        }
+        bar.value = i + 1;
+        if ((i + 1) % 20 === 0) flush();
+        await new Promise(function (r) { setTimeout(r, 0); });  // 讓畫面有機會更新
+      }
+
+      buf.push("正在打包 ZIP ⋯");
+      flush();
+      var zipBlob = await zip.generateAsync({ type: "blob", compression: "STORE" });
+      var url = URL.createObjectURL(zipBlob);
+      var a = document.createElement("a");
+      a.href = url;
+      a.download = "cropped-images.zip";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 5000);
+
+      buf.push("\n完成！共處理 " + processed + " / " + files.length + " 個檔案，ZIP 已開始下載");
+      flush();
+      running = false;
+      $("runBtn").disabled = false;
+    }
+
+    // ---------- 綁定事件 ----------
+    $("dirInput").addEventListener("change", function (e) {
+      setFiles(e.target.files);
+      e.target.value = "";
+    });
+    $("fileInput").addEventListener("change", function (e) {
+      setFiles(e.target.files);
+      e.target.value = "";
+    });
+    ["cTop", "cBottom", "cLeft", "cRight"].forEach(function (id) {
+      $(id).addEventListener("input", showPreview);
+    });
+    $("prevBtn").addEventListener("click", function () { step(-1); });
+    $("nextBtn").addEventListener("click", function () { step(1); });
+    $("runBtn").addEventListener("click", run);
+    document.addEventListener("keydown", function (e) {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowLeft") step(-1);
+      if (e.key === "ArrowRight") step(1);
+    });
+
+    drawMessage("請先選擇圖片");
+  })();
+  </script>
+
+</body>
+</html>
